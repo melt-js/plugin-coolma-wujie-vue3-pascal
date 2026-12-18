@@ -26,26 +26,38 @@
     <!--
       wujie 入口壳：Wujie 对 Next/Turbopack 的 async 脚本与动态 chunk 加载存在兼容问题，
       这里用同源 iframe 承载 Next 静态页；Standalone 直接访问 index.html 即可。
-      Next dev 下没有 index.html 字面量路由，HEAD 探测失败时回退到 basePath 根路由。
+      iframe src 必须用子应用自身的绝对地址（location 在 wujie 内是子应用 URL），
+      不能写相对路径，否则会按宿主文档地址解析而 404。
+      Next dev 下没有 index.html 字面量路由，HEAD 探测 404 时回退到 basePath 根路由。
     -->
     <iframe
       id="pascal-editor-frame"
-      src="/plugin-coolma-wujie-vue3-pascal/index.html"
+      data-entry="/plugin-coolma-wujie-vue3-pascal/index.html"
       title="Pascal 3D 编辑器"
     ></iframe>
     <script>
       ;(function () {
-        var base = '/plugin-coolma-wujie-vue3-pascal'
+        var BASE = '/plugin-coolma-wujie-vue3-pascal'
         var frame = document.getElementById('pascal-editor-frame')
         if (!frame) return
-        var fileUrl = base + '/index.html'
+        var baseUrl
+        try {
+          baseUrl = new URL('.', location.href).href
+          if (new URL(baseUrl).pathname.indexOf(BASE) === -1) {
+            baseUrl = location.origin + BASE + '/'
+          }
+        } catch (e) {
+          baseUrl = new URL(BASE + '/', location.origin).href
+        }
+        var fileUrl = new URL('index.html', baseUrl).href
+        frame.src = fileUrl
         fetch(fileUrl, { method: 'HEAD' })
           .then(function (res) {
-            if (!res.ok) frame.src = base
+            if (res.status === 404 || res.status === 405) {
+              frame.src = baseUrl.replace(/\/$/, '')
+            }
           })
-          .catch(function () {
-            frame.src = base
-          })
+          .catch(function () {})
       })()
     </script>
   </body>
