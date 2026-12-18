@@ -1,1 +1,0 @@
-import{f as r,c as i,r as f,x as a}from"./index-CGwZ4e6D.js";const S=()=>{const n=r(s=>s.showScans),t=i(s=>s.nodes);return f.useEffect(()=>{(a.byType.scan||new Set).forEach(c=>{const o=a.nodes.get(c),e=t[c];o&&(e==null?void 0:e.type)==="scan"&&(o.visible=n&&e.visible)})},[t,n]),null};export{S as default};

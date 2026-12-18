@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,36362,t=>{"use strict";t.i(96523);let e=t.i(84148).f;t.s(["default",0,e])}]);

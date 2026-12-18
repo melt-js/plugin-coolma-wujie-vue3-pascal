@@ -1,27 +1,29 @@
 # plugin-coolma-wujie-vue3-pascal
 
-Coolma 的 3D 建筑查看器微应用，按 `_todo/2026-12-12-PascalEditor插件方案.md` 的 **P0 C 路线**落地：
-`@pascal-app/viewer` 只读查看器 + Vite React 19 子应用 + wujie iframe 沙箱。
+Coolma 的 3D 建筑编辑器微应用（P1），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
+`@pascal-app/editor` 完整编辑器（精简自托管形态）+ Next 16 App Router 静态导出 + wujie 入口壳。
 
-- 线上产物：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html
-- 宿主登记：`desktop-vue3/frontend/src/components/builtins/microAppViews.ts` → `plugin-coolma-wujie-vue3-pascal`（图标 `view_in_ar`）
-- 包名沿用方案预留的 `plugin-coolma-wujie-vue3-pascal`；内部实际栈是 React 19 + R3F 9 + three 0.187，避免改动 Coolma 已有命名通道。
+- 线上独立页：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html
+- 线上 wujie 入口（Coolma 宿主使用）：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/wujie.html
+- 宿主登记：`desktop-vue3/frontend/src/components/builtins/microAppViews.ts` → `plugin-coolma-wujie-vue3-pascal`（名称「3D 建筑编辑器」，图标 `view_in_ar`）
+- 包名沿用方案预留的 `plugin-coolma-wujie-vue3-pascal`；内部实际栈是 Next 16 静态导出 + React 19 + `@pascal-app/editor`，不走 Vue。
 
-## P0 已做
+## P1 已做
 
 | 项 | 落地 |
 |---|---|
-| 上游版本 | `@pascal-app/viewer/core/nodes@1.1.6`，对应上游 commit `013f87033b2809ca03dcd3be68a1b7e54f9419bb`（MIT） |
-| 子应用 | Vite 5.4 + React 19.1 + `@react-three/fiber@9.8.2` + `@react-three/drei@10.7.9` |
-| 渲染 | 查看器首选用 WebGPU；设备不支持时由查看器自身回退 WebGL（无独立 GPU 的云主机软件 WebGPU 约 5s 就绪，WebGL 回退约 15s） |
-| 场景 | 自制最小场景：site + building + level + 北/西两面 3m 高墙 + 一个自制蓝色立方体，共 6 个构件 |
-| 资产 | 只用 `public/pascal-assets/minimal-cube.gltf`（`scripts/gen-minimal-asset.mjs` 自制生成，无上游模型/贴图/HDRI/音效） |
-| 外链 | 构建期把 `@pascal-app/viewer` / drei 的默认官方域名与公共解码器 URL 本地化；产物检查禁止 `editor.pascal.app`、`gstatic`、`jsdelivr`、`unpkg`、`esm.sh`、`cdnjs` 字面量；运行时测试断言零外部请求 |
-| 交互 | `OrbitControls` 拖拽旋转、滚轮缩放、右键平移；初始机位 `[7.5, 5.2, -8.5]` 正对开口侧 |
-| 生命周期 | 顶层只注册一次 `renderPlugin`；wujie `__WUJIE_MOUNT`/`__WUJIE_UNMOUNT` 中创建/销毁 React root，销毁时释放只读租约并清理 canvas |
+| 上游版本 | `@pascal-app/editor@1.1.5` + `@pascal-app/core/viewer/nodes@1.1.6`，对应上游 commit `013f87033b2809ca03dcd3be68a1b7e54f9419bb`（MIT） |
+| 构建形态 | Next 16.4.6 App Router，`output: 'export'`、`basePath: '/plugin-coolma-wujie-vue3-pascal'`、`images.unoptimized`、`transpilePackages` 含 core/viewer/editor/nodes/three；标准 Turbopack 构建 |
+| 场景 | 精简自托管：仅 `builtinPlugin` + 本地最小场景（site + building + level + 北/西两面 3m 墙 + 自制立方体，共 6 节点）；不接官方登录/API/scene store 与 8 个外部 GitHub plugin |
+| 持久化 | `EditorApp` 接管 `onLoad/onSave`，读写 localStorage key `pascal-editor-p1-local-scene`；刷新后编辑结果保留 |
+| 编辑能力 | 场景树可选中墙体，右侧属性面板可展开并修改墙长（Length），2D 平面图/3D 视图切换，3D 中键拖拽旋转、滚轮缩放 |
+| 渲染 | WebGPU 主路径；软件 WebGPU（SwiftShader）下检测到 `softwareRenderer` 后自动 `setTextures(false)` 切单色 studio 渲染，规避 `DaylightAtmosphere` 导致只剩天空背景的灰屏；真实 GPU 不受影响 |
+| 资产与本地化 | 仅用自制 `public/pascal-assets/minimal-cube.gltf`；`scripts/localize-deps.mjs` 构建前幂等 patch node_modules 本地化官方域名/CDN 与 `/icons/` 前缀；`public/icons/` 64 个占位图标（未使用上游资产）；`public/pascal-assets/sfx/` 36 个静音 mp3；three 的 draco/basis 解码器复制到本地；Iconify 图标本地化为 72 个 `lib/iconify-local.ts` |
+| 外链 | `scripts/check-dist.mjs` 禁止 `editor.pascal.app`、`cdn.pascal.app`、`gstatic`、`jsdelivr`、`unpkg`、`esm.sh`、`cdnjs` 字面量；e2e 断言零外部请求 |
+| wujie 兼容 | Wujie 直接执行 Next/Turbopack 的 async 脚本与动态 chunk 会失败（`document.currentScript` 空值、`ChunkLoadError`、React #412）；改为 `public/wujie.html` 同源 iframe 壳承载 `index.html`，宿主登记 URL 指向 `wujie.html`；dev 下探测不到 `index.html` 时回退到 Next basePath 根路由 |
 | 许可 | `public/LICENSE.md` 随产物分发；来源记录在 `provenance/upstream-source.json` |
 
-P0 **不做**：编辑、选区、画墙/放家具、保存/打开、Pascal 官方编辑器 UI、上游资产库、DEMO 路由集成、保存文件到 Coolma 文档。
+P1 **未做**：官方登录/账号、自托管 API/scene store、官方外部 plugin 市场、上游 34MB `public/` 资产、完整 zh-CN 翻译（仅少量 key，界面存在中英混杂）、把编辑结果接 Coolma 文档/资源存储、公网 GPU 真机性能验收。
 
 ## 开发与验证
 
@@ -29,47 +31,46 @@ P0 **不做**：编辑、选区、画墙/放家具、保存/打开、Pascal 官�
 # 安装（在 coolma-all 根目录；使用仓库既有 pnpm store）
 pnpm install --store-dir /home/user/.local/share/pnpm/store/v11 --filter @melt-js/plugin-coolma-wujie-vue3-pascal...
 
-# 独立开发（默认 http://127.0.0.1:5210/index.html）
+# 独立开发（Next dev）：编辑器 http://127.0.0.1:5210/plugin-coolma-wujie-vue3-pascal
+# wujie 壳开发地址：http://127.0.0.1:5210/plugin-coolma-wujie-vue3-pascal/wujie.html
 pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal dev
 
-# 构建 + 产物门禁（跑之前先构建）
+# 构建（localize-deps → next build → sync-dist → dist）+ 产物门禁
 pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal build
 pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal check:dist
 
-# 独立页浏览器用例（跑 dist 产物）
+# 独立页浏览器用例（跑 dist 产物：加载/零外链、选墙改长持久化、2D/3D 切换、旋转缩放）
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal test:browser
 
-# 真实 wujie 宿主 harness（跑 dist 产物：挂载、销毁、resize、10 次反复挂载）
+# 真实 wujie 宿主 harness（跑 dist 产物：挂载、隔离、resize、连续 5 次挂载销毁）
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal test:host
 ```
 
-独立页用例：
+独立页用例（4 条）：加载编辑器/自制场景/最小 glTF、3D 画面有内容且零外链；选中墙体打开属性面板改墙长并在刷新后恢复；2D/3D 切换；中键拖拽旋转与滚轮缩放改变画面。
 
-1. 自制场景与 `minimal-cube.gltf` 加载成功，WebGPU 就绪，零第三方请求；
-2. 拖拽旋转、滚轮缩放后画面变化（相机控制真实生效）；
-3. 截图非空白（墙面、阴影与蓝色立方体可见）。
+宿主 harness（4 条）：真实 wujie（`alive:false`、`sync:false`）加载 `wujie.html` 后 iframe 内编辑器就绪、画布有尺寸；样式隔离在 shadow/iframe 内不污染宿主；宿主容器 resize 跟随；连续 5 次挂载/销毁无报错。
 
-宿主 harness 用真实 wujie（`alive:false`、`sync:false`）验证：shadow 内 canvas 有真实尺寸、样式不污染宿主、resize 跟随、销毁后再挂载、连续 10 次挂载/销毁无报错。
+## 构建与兼容注意
 
-## 资产与构建注意
-
-- `scripts/gen-minimal-asset.mjs` 生成 `public/pascal-assets/minimal-cube.gltf`：一个底边 y=0 的 1×1×1 立方体，24 顶点 + 法线 + 索引内嵌 base64，无外部依赖。
-- 资产地址用 `new URL('../pascal-assets/', import.meta.url)`：dev 下落到 `/pascal-assets/`，构建后落到 `dist/pascal-assets/`，在 Pages 子路径 / wujie 沙箱里都无需写死 origin。
-- 查看器 `Viewer` 的 `daylight=false`、`disablePostFx` 为 P0 减负；`setTextures(true)` 保留自制 glTF 的蓝色材质。
-- 上游 npm 包 `viewer-config.js` 和 drei `Gltf.js` 的默认外链由 `vite.config.ts` 的 `localizePascalDefaults` 替换；若升级上游包需重新核对替换点（`check:dist` 会兜底）。
-- 打包产物约 7.2 MB（主 entry 约 5.1 MB min / 1.59 MB gzip，另有查看器按需 renderer/system 分片 + 解码器 wasm），P0 接受；P1 可再按路由拆包。
+- 软件 WebGPU/无独立 GPU 环境：Playwright 系统 Chromium 需要 `--enable-unsafe-swiftshader --use-angle=swiftshader --enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=swiftshader`；软件渲染会自动降到单色模式，属预期行为。
+- 3D 旋转用鼠标**中键**拖拽，滚轮缩放；默认选择工具下左键拖拽不旋转。
+- Next 静态导出必须使用 `basePath` 绝对子路径；`dist/index.html` 与 `dist/wujie.html` 均依赖 `/plugin-coolma-wujie-vue3-pascal/...`，不能以 `file://` 直接打开。
+- 升级 `@pascal-app/*` 后需重新核对 `scripts/localize-deps.mjs` 的 patch 点与 `public/pascal-assets/decoders` 版本，`check:dist` 与 e2e 零外链会兜底。
 
 ## 发布（GitHub Pages）
 
 ```bash
 cd plugin-coolma-wujie-vue3-pascal
-npx vite build && node scripts/prepare-pages.mjs && node scripts/check-dist.mjs
+pnpm build
+node scripts/prepare-pages.mjs
+node scripts/check-dist.mjs
 node scripts/publish-pages.mjs --repo melt-js/plugin-coolma-wujie-vue3-pascal
 node scripts/check-online.mjs https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html
 ```
 
-## P1 候选项（待确认后另开）
+## 后续候选
 
-- 接入 Pascal 官方编辑器壳/编辑模式（需要更大范围评估 React 19 与编辑器 UI 的依赖、资产与许可）。
-- 场景数据源：Coolma 文档保存/加载、替换自制资产为业务资产。
-- 大场景性能：WebGPU 设备能力探测、按需拆包、渲染预算。
+- P2：`onLoad/onSave` 接 Coolma 文档/资源存储，替换 localStorage；失败回滚与脏标记提示。
+- 补齐 zh-CN 翻译与中英文一致；接入更多 builtin 工具/属性面板的实际编辑路径。
+- 公网真实 GPU 设备（Windows 独显/核显、macOS）性能与 WebGPU 真机验收。
+- 体积拆包与首屏优化（当前 dist 约 19.6 MB、413 个文件）。

@@ -1,1 +1,0 @@
-import{r as l,u as i,j as t,N as n,e as u}from"./index-CGwZ4e6D.js";const p=({node:e})=>{const s=l.useRef(null);i(e.id,e.type,s);const a=u(e,"level");return t.jsx("group",{ref:s,visible:e.visible!==!1,...a,children:e.children.map(r=>t.jsx(n,{nodeId:r},r))})};export{p as LevelRenderer,p as default};

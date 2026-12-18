@@ -1,1 +1,0 @@
-import{k as a,F as t}from"./index-CGwZ4e6D.js";function u(o=0){const e=new a;e.userData.placeholder=!0,e.setAttribute("position",new t(new Float32Array(9),3)),e.setAttribute("normal",new t(new Float32Array(9),3)),e.setAttribute("uv",new t(new Float32Array(6),2)),e.setAttribute("uv2",new t(new Float32Array(6),2));for(let r=0;r<o;r++)e.addGroup(0,0,r);return e}export{u as c};
