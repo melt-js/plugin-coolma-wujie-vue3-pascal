@@ -1,0 +1,1 @@
+import{f as r,r as u,x as o}from"./index-CGwZ4e6D.js";const d=()=>{const e=r(s=>s.showGuides);return u.useEffect(()=>{(o.byType.guide||new Set).forEach(i=>{const t=o.nodes.get(i);t&&(t.visible=e)})},[e]),null};export{d as default};
