@@ -59,6 +59,110 @@
           })
           .catch(function () {})
       })()
+
+      ;(function () {
+        var REQUEST_TYPE = 'coolma:pascal:storage:request'
+        var RESPONSE_TYPE = 'coolma:pascal:storage:response'
+        var BUS_REQUEST_EVENT = 'microapp:storage:request'
+        var BUS_RESPONSE_EVENT = 'microapp:storage:response'
+        var frame = document.getElementById('pascal-editor-frame')
+        if (!frame) return
+        var bus = null
+        var pending = {}
+
+        function reply(source, requestId, payload) {
+          try {
+            source.postMessage(
+              {
+                type: RESPONSE_TYPE,
+                requestId: requestId,
+                ok: payload.ok === true,
+                result: payload.result,
+                error: payload.error,
+              },
+              '*',
+            )
+          } catch (e) {
+            /* 子 iframe 已销毁时忽略 */
+          }
+        }
+
+        function ensureBus() {
+          var current = window.$wujie && window.$wujie.bus
+          if (!current) return null
+          if (current !== bus) {
+            bus = current
+            bus.$on(BUS_RESPONSE_EVENT, function (envelope) {
+              var requestId = envelope && envelope.requestId
+              if (!requestId) return
+              var entry = pending[requestId]
+              if (!entry) return
+              delete pending[requestId]
+              clearTimeout(entry.timer)
+              reply(entry.source, requestId, envelope)
+            })
+          }
+          return bus
+        }
+
+        // Wujie 的 DOM 挂在宿主 shadowRoot，内层 iframe 的 parent 是宿主 window，
+        // 而脚本里的 window 是沙箱 iframe window；message 要监听到宿主 window 上。
+        var hostWindow = window.parent && window.parent !== window ? window.parent : window
+        function onStorageMessage(event) {
+          if (frame && !frame.isConnected) {
+            try {
+              hostWindow.removeEventListener('message', onStorageMessage)
+            } catch (e) {}
+            return
+          }
+          var data = event && event.data
+          if (!data || data.type !== REQUEST_TYPE || !data.requestId) return
+          var source = event.source
+          if (!source) return
+          try {
+            if (frame.contentWindow && source !== frame.contentWindow) return
+          } catch (e) {
+            /* 跨源比较失败时不拦，协议只处理本壳内的请求 */
+          }
+          var requestId = String(data.requestId)
+          if (pending[requestId]) return
+          var currentBus = ensureBus()
+          if (!currentBus) {
+            reply(source, requestId, {
+              ok: false,
+              error: { code: 'BRIDGE_UNAVAILABLE', message: '当前不在 Coolma 宿主内，未找到 wujie bus' },
+            })
+            return
+          }
+          pending[requestId] = {
+            source: source,
+            timer: setTimeout(function () {
+              if (!pending[requestId]) return
+              delete pending[requestId]
+              reply(source, requestId, {
+                ok: false,
+                error: { code: 'STORAGE_TIMEOUT', message: '宿主存储响应超时' },
+              })
+            }, 8000),
+          }
+          currentBus.$emit(BUS_REQUEST_EVENT, {
+            requestId: requestId,
+            op: data.op,
+            key: data.key,
+            value: data.value,
+          })
+        }
+        hostWindow.addEventListener('message', onStorageMessage)
+        try {
+          var previousUnmount = window.__WUJIE_UNMOUNT
+          window.__WUJIE_UNMOUNT = function () {
+            try {
+              hostWindow.removeEventListener('message', onStorageMessage)
+            } catch (e) {}
+            if (typeof previousUnmount === 'function') previousUnmount()
+          }
+        } catch (e) {}
+      })()
     </script>
   </body>
 </html>

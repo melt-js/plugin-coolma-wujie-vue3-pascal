@@ -1,6 +1,6 @@
 # plugin-coolma-wujie-vue3-pascal
 
-Coolma 的 3D 建筑编辑器微应用（P1），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
+Coolma 的 3D 建筑编辑器微应用（P2），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
 `@pascal-app/editor` 完整编辑器（精简自托管形态）+ Next 16 App Router 静态导出 + wujie 入口壳。
 
 - 线上独立页：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html
@@ -15,7 +15,7 @@ Coolma 的 3D 建筑编辑器微应用（P1），按 `_todo/2026-12-12-PascalEdi
 | 上游版本 | `@pascal-app/editor@1.1.5` + `@pascal-app/core/viewer/nodes@1.1.6`，对应上游 commit `013f87033b2809ca03dcd3be68a1b7e54f9419bb`（MIT） |
 | 构建形态 | Next 16.4.6 App Router，`output: 'export'`、`basePath: '/plugin-coolma-wujie-vue3-pascal'`、`images.unoptimized`、`transpilePackages` 含 core/viewer/editor/nodes/three；标准 Turbopack 构建 |
 | 场景 | 精简自托管：仅 `builtinPlugin` + 本地最小场景（site + building + level + 北/西两面 3m 墙 + 自制立方体，共 6 节点）；不接官方登录/API/scene store 与 8 个外部 GitHub plugin |
-| 持久化 | `EditorApp` 接管 `onLoad/onSave`，读写 localStorage key `pascal-editor-p1-local-scene`；刷新后编辑结果保留 |
+| 持久化 | `EditorApp` 接管 `onLoad/onSave`：宿主内经 Wujie 壳转发到 Coolma 宿主存储（SQLite settings，key `microapp:pascal:scene:main`）；独立页回退 localStorage key `pascal-editor-p1-local-scene`；保存失败保留旧数据、进入 error 状态并支持重试 |
 | 编辑能力 | 场景树可选中墙体，右侧属性面板可展开并修改墙长（Length），2D 平面图/3D 视图切换，3D 中键拖拽旋转、滚轮缩放 |
 | 渲染 | WebGPU 主路径；软件 WebGPU（SwiftShader）下检测到 `softwareRenderer` 后自动 `setTextures(false)` 切单色 studio 渲染，规避 `DaylightAtmosphere` 导致只剩天空背景的灰屏；真实 GPU 不受影响 |
 | 资产与本地化 | 仅用自制 `public/pascal-assets/minimal-cube.gltf`；`scripts/localize-deps.mjs` 构建前幂等 patch node_modules 本地化官方域名/CDN 与 `/icons/` 前缀；`public/icons/` 64 个占位图标（未使用上游资产）；`public/pascal-assets/sfx/` 36 个静音 mp3；three 的 draco/basis 解码器复制到本地；Iconify 图标本地化为 72 个 `lib/iconify-local.ts` |
@@ -23,7 +23,16 @@ Coolma 的 3D 建筑编辑器微应用（P1），按 `_todo/2026-12-12-PascalEdi
 | wujie 兼容 | Wujie 直接执行 Next/Turbopack 的 async 脚本与动态 chunk 会失败（`document.currentScript` 空值、`ChunkLoadError`、React #412）；改为 `public/wujie.html` 同源 iframe 壳承载 `index.html`，宿主登记 URL 指向 `wujie.html`；dev 下探测不到 `index.html` 时回退到 Next basePath 根路由 |
 | 许可 | `public/LICENSE.md` 随产物分发；来源记录在 `provenance/upstream-source.json` |
 
-P1 **未做**：官方登录/账号、自托管 API/scene store、官方外部 plugin 市场、上游 34MB `public/` 资产、完整 zh-CN 翻译（仅少量 key，界面存在中英混杂）、把编辑结果接 Coolma 文档/资源存储、公网 GPU 真机性能验收。
+## P2 宿主存储
+
+| 项 | 落地 |
+|---|---|
+| 宿主桥 | `desktop-vue3/frontend/src/services/microAppStorageBridge.ts`：监听 wujie bus `microapp:storage:request/response`，仅允许 `op=get/set`、key 必须 `microapp:` 前缀且 trim 后一致、长度≤200、value 必须可 JSON 序列化且≤5,000,000 字符；经 IPC 调 `settings.get` / `controller/settings/set`，写失败抛 `STORAGE_WRITE_FAILED`；在 `MicroAppHost.vue` onMounted 安装、onBeforeUnmount 卸载 |
+| 插件适配 | `plugin-coolma-wujie-vue3-pascal/lib/sceneStorage.ts`：内嵌 iframe 通过 postMessage 与 `wujie.html` 壳通信，壳再走 `window.$wujie.bus` 转发宿主桥；单请求 8s 超时，`BRIDGE_UNAVAILABLE` 才回退 localStorage，其他错误/超时直接抛错避免覆盖旧数据；请求 requestId 用 UUID，兼容 Wujie 沙箱 realm 回包来源是沙箱窗口而非 `window.parent` |
+| 保存状态 | 右下角状态 pill（`data-testid="pascal-save-status"`）：就绪 / 未保存… / 保存中… / 已保存 / 保存失败：原因 / 保存已暂停，并标识宿主存储/本地存储；`onSave` 失败向上抛让编辑器保持 dirty/error，重试按钮通过 Ctrl+S 事件触发重存；壳在 `window.__WUJIE_UNMOUNT` 时移除宿主 message 监听 |
+| P2 校验 | 宿主桥 vitest 4 条通过；真实 wujie harness 6 条通过（原 P1 4 条 + 宿主存储持久化 + 保存失败保留旧数据并重试）；独立页 e2e 4 条通过（localStorage 回退不回归） |
+
+P2 **未做**：多项目管理、场景导出/导入、宿主文档库/资源库联动（当前仅单场景 settings key）、官方登录/账号、自托管 API/scene store、官方外部 plugin 市场、上游 34MB `public/` 资产、完整 zh-CN 翻译（仅少量 key，界面存在中英混杂）、公网 GPU 真机性能验收。
 
 ## 开发与验证
 
@@ -48,7 +57,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/pl
 
 独立页用例（4 条）：加载编辑器/自制场景/最小 glTF、3D 画面有内容且零外链；选中墙体打开属性面板改墙长并在刷新后恢复；2D/3D 切换；中键拖拽旋转与滚轮缩放改变画面。
 
-宿主 harness（4 条）：真实 wujie（`alive:false`、`sync:false`）加载 `wujie.html` 后 iframe 内编辑器就绪、画布有尺寸；样式隔离在 shadow/iframe 内不污染宿主；宿主容器 resize 跟随；连续 5 次挂载/销毁无报错。
+宿主 harness（6 条）：真实 wujie（`alive:false`、`sync:false`）加载 `wujie.html` 后 iframe 内编辑器就绪、画布有尺寸；样式隔离在 shadow/iframe 内不污染宿主；宿主容器 resize 跟随；连续 5 次挂载/销毁无报错；宿主存储编辑保存→销毁重挂恢复；保存失败保留旧数据、进入 error 并点击重试成功。
 
 ## 构建与兼容注意
 
@@ -70,7 +79,7 @@ node scripts/check-online.mjs https://melt-js.github.io/plugin-coolma-wujie-vue3
 
 ## 后续候选
 
-- P2：`onLoad/onSave` 接 Coolma 文档/资源存储，替换 localStorage；失败回滚与脏标记提示。
+- 多项目管理与导入/导出（当前 P2 为单场景 key `microapp:pascal:scene:main`）；接入宿主文档库/资源库。
 - 补齐 zh-CN 翻译与中英文一致；接入更多 builtin 工具/属性面板的实际编辑路径。
 - 公网真实 GPU 设备（Windows 独显/核显、macOS）性能与 WebGPU 真机验收。
 - 体积拆包与首屏优化（当前 dist 约 19.6 MB、413 个文件）。
