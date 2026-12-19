@@ -1,6 +1,6 @@
 # plugin-coolma-wujie-vue3-pascal
 
-Coolma 的 3D 建筑编辑器微应用（P2），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
+Coolma 的 3D 建筑编辑器微应用（P3），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
 `@pascal-app/editor` 完整编辑器（精简自托管形态）+ Next 16 App Router 静态导出 + wujie 入口壳。
 
 - 线上独立页：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html
@@ -34,6 +34,19 @@ Coolma 的 3D 建筑编辑器微应用（P2），按 `_todo/2026-12-12-PascalEdi
 
 P2 **未做**：多项目管理、场景导出/导入、宿主文档库/资源库联动（当前仅单场景 settings key）、官方登录/账号、自托管 API/scene store、官方外部 plugin 市场、上游 34MB `public/` 资产、完整 zh-CN 翻译（仅少量 key，界面存在中英混杂）、公网 GPU 真机性能验收。
 
+
+## P3 体积与冷启动
+
+| 项 | 落地 |
+|---|---|
+| 解码器去重 | `scripts/localize-deps.mjs` 构建前把 `three` 的 `DRACOLoader` / `KTX2Loader` 默认解码器 `new URL(...)` 改成指向 `public/pascal-assets/decoders` 固定子路径，避免 Turbopack 把整套 draco/basis 再复制进 `_next/static/media`（约 2.4 MB）；删除未使用的 `public/pascal-assets/decoders/draco/gltf/`（约 0.73 MB） |
+| 门禁 | `check:dist` 新增：禁止 `_next/static/media` 出现重复解码器、dist 总体积 ≤ 18 MB；新增 `check:perf`：软件 WebGPU 下跑冷启动并校验 dist 体积、首屏 JS 解码体积/请求数、ready 与 scene-loaded 耗时预算 |
+| 实测（P3 产物，SwiftShader） | dist 403 文件 / 17.0 MB（P2 基线 413 文件 / 19.6 MB）；首屏 JS 61 文件 / 9.66 MB decoded；首屏资源请求 111；`ready` 约 2.0s、`scene-loaded` 约 5.4s；`check:dist`、`check:perf`、独立页 e2e 4 条、真实 wujie harness 6 条全部通过 |
+| B 路线评估 | `@pascal-app/editor` 源码有 26 处 `next/image` 导入和 2 处 `next/dist/shared/lib/image-config*` 导入，迁 Vite 需要 alias/patch 并重跑全部验证；当前 Next 静态导出 + wujie iframe 壳稳定且体积/冷启动已达预算（ready ≤ 4.5s、loaded ≤ 10s、dist ≤ 18MB、首屏 JS ≤ 12MB），暂不切换，保留后续按需评估 |
+| 已回滚实验 | 缩短 `transpilePackages`：产物仍 19.6 MB / 413 文件，chunk 大小基本不变；给上游包加 `sideEffects`：dist 16.7 MB 但碎片化成 445 文件、收益有限且有副作用模块误删风险，均已恢复 |
+
+P3 **未做**：Electron 真机 WebGPU/帧率验收（留给用户真机）；真机 GPU 冷启动基准（当前数据来自云主机软件 WebGPU）。
+
 ## 开发与验证
 
 ```bash
@@ -44,9 +57,10 @@ pnpm install --store-dir /home/user/.local/share/pnpm/store/v11 --filter @melt-j
 # wujie 壳开发地址：http://127.0.0.1:5210/plugin-coolma-wujie-vue3-pascal/wujie.html
 pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal dev
 
-# 构建（localize-deps → next build → sync-dist → dist）+ 产物门禁
+# 构建（localize-deps → next build → sync-dist → dist）+ 产物/体积/冷启动门禁
 pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal build
 pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal check:dist
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal check:perf
 
 # 独立页浏览器用例（跑 dist 产物：加载/零外链、选墙改长持久化、2D/3D 切换、旋转缩放）
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal test:browser
@@ -82,4 +96,4 @@ node scripts/check-online.mjs https://melt-js.github.io/plugin-coolma-wujie-vue3
 - 多项目管理与导入/导出（当前 P2 为单场景 key `microapp:pascal:scene:main`）；接入宿主文档库/资源库。
 - 补齐 zh-CN 翻译与中英文一致；接入更多 builtin 工具/属性面板的实际编辑路径。
 - 公网真实 GPU 设备（Windows 独显/核显、macOS）性能与 WebGPU 真机验收。
-- 体积拆包与首屏优化（当前 dist 约 19.6 MB、413 个文件）。
+- 真机 GPU 下的冷启动/帧率基准（当前预算基线为云主机软件 WebGPU）；如后续首屏仍偏大，再评估 B 路线 Vite 迁移或 3D viewer 延迟初始化。
