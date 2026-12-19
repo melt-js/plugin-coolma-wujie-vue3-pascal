@@ -163,6 +163,108 @@
           }
         } catch (e) {}
       })()
+
+      ;(function () {
+        var REQUEST_TYPE = 'coolma:pascal:asset:request'
+        var RESPONSE_TYPE = 'coolma:pascal:asset:response'
+        var BUS_REQUEST_EVENT = 'microapp:asset:request'
+        var BUS_RESPONSE_EVENT = 'microapp:asset:response'
+        var frame = document.getElementById('pascal-editor-frame')
+        if (!frame) return
+        var bus = null
+        var pending = {}
+
+        function reply(source, requestId, payload) {
+          try {
+            source.postMessage(
+              {
+                type: RESPONSE_TYPE,
+                requestId: requestId,
+                ok: payload.ok === true,
+                result: payload.result,
+                error: payload.error,
+              },
+              '*',
+            )
+          } catch (e) {
+            /* 子 iframe 已销毁时忽略 */
+          }
+        }
+
+        function ensureBus() {
+          var current = window.$wujie && window.$wujie.bus
+          if (!current) return null
+          if (current !== bus) {
+            bus = current
+            bus.$on(BUS_RESPONSE_EVENT, function (envelope) {
+              var requestId = envelope && envelope.requestId
+              if (!requestId) return
+              var entry = pending[requestId]
+              if (!entry) return
+              delete pending[requestId]
+              clearTimeout(entry.timer)
+              reply(entry.source, requestId, envelope)
+            })
+          }
+          return bus
+        }
+
+        var hostWindow = window.parent && window.parent !== window ? window.parent : window
+        function onAssetMessage(event) {
+          if (frame && !frame.isConnected) {
+            try {
+              hostWindow.removeEventListener('message', onAssetMessage)
+            } catch (e) {}
+            return
+          }
+          var data = event && event.data
+          if (!data || data.type !== REQUEST_TYPE || !data.requestId) return
+          var source = event.source
+          if (!source) return
+          try {
+            if (frame.contentWindow && source !== frame.contentWindow) return
+          } catch (e) {}
+          var requestId = String(data.requestId)
+          if (pending[requestId]) return
+          var currentBus = ensureBus()
+          if (!currentBus) {
+            reply(source, requestId, {
+              ok: false,
+              error: { code: 'BRIDGE_UNAVAILABLE', message: '当前不在 Coolma 宿主内，未找到 wujie bus' },
+            })
+            return
+          }
+          pending[requestId] = {
+            source: source,
+            timer: setTimeout(function () {
+              if (!pending[requestId]) return
+              delete pending[requestId]
+              reply(source, requestId, {
+                ok: false,
+                error: { code: 'ASSET_TIMEOUT', message: '宿主资产响应超时' },
+              })
+            }, 60000),
+          }
+          currentBus.$emit(BUS_REQUEST_EVENT, {
+            requestId: requestId,
+            op: data.op,
+            name: data.name,
+            mime: data.mime,
+            base64: data.base64,
+            fileName: data.fileName,
+          })
+        }
+        hostWindow.addEventListener('message', onAssetMessage)
+        try {
+          var previousAssetUnmount = window.__WUJIE_UNMOUNT
+          window.__WUJIE_UNMOUNT = function () {
+            try {
+              hostWindow.removeEventListener('message', onAssetMessage)
+            } catch (e) {}
+            if (typeof previousAssetUnmount === 'function') previousAssetUnmount()
+          }
+        } catch (e) {}
+      })()
     </script>
   </body>
 </html>

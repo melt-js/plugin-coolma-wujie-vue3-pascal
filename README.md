@@ -1,6 +1,6 @@
 # plugin-coolma-wujie-vue3-pascal
 
-Coolma 的 3D 建筑编辑器微应用（P3），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
+Coolma 的 3D 建筑编辑器微应用（P4），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
 `@pascal-app/editor` 完整编辑器（精简自托管形态）+ Next 16 App Router 静态导出 + wujie 入口壳。
 
 - 线上独立页：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html
@@ -47,6 +47,20 @@ P2 **未做**：多项目管理、场景导出/导入、宿主文档库/资源�
 
 P3 **未做**：Electron 真机 WebGPU/帧率验收（留给用户真机）；真机 GPU 冷启动基准（当前数据来自云主机软件 WebGPU）。
 
+## P4 本地资产与导入
+
+| 项 | 落地 |
+|---|---|
+| 主进程资产目录 | `desktop-vue3/electron/service/microapp-assets.ts`：二进制落 `<userData>/microapps/pascal/assets/`，文件名 `<sha256前32位>.<ext>`（tmp+rename 原子写、同名去重）；允许 `png/jpg/jpeg/webp/gif/avif/glb/gltf/bin/ktx2/hdr/exr`，单文件 ≤ 50MB；校验文件名防穿越；场景 JSON 只保存 `coolma-asset://pascal/<file>` 短 URL，不把 base64 塞进 SQLite settings。 |
+| 自定义协议 | `electron/main.ts` 注册特权 scheme `coolma-asset`（standard/secure/supportFetchAPI/corsEnabled/stream）；`electron/service/coolma-protocol.ts` 的 `protocol.handle('coolma-asset')` 只接受 host `pascal`，流式返回文件并带 `Content-Type`/`Access-Control-Allow-Origin: *`/`Cross-Origin-Resource-Policy: cross-origin`/长期 immutable 缓存；异常 404。 |
+| IPC 与宿主桥 | `MicroAppController.saveAsset/removeAsset` + `IPC_CHANNELS.microapp.saveAsset/removeAsset` + preload allowlist + zod schema；渲染端 `desktop-vue3/frontend/src/services/microAppAssetBridge.ts` 监听 wujie bus `microapp:asset:request/response`（op=save/remove，校验 base64 ≤ 70,000,000 字符、name/mime 长度、fileName 格式；请求统一回传 requestId；引用计数安装）；`MicroAppHost.vue` 与存储桥一起安装/卸载；单测 `tests/vitest/micro-app-asset-bridge.test.ts` 4 条 + `micro-app-assets.test.ts` 2 条。 |
+| 插件侧协议 | `lib/assetStorage.ts`：经 `window.parent.postMessage` 与 `public/wujie.html` 壳的 `coolma:pascal:asset:*` 消息块往返（60s 超时、requestId 关联），`saveAssetViaHost` 返回 `coolma-asset://` URL；宿主不可用/超时材质导入回退 data URL；`public/wujie.html` 在 `window.__WUJIE_UNMOUNT` 卸载监听并链式保留旧钩子。 |
+| 编辑器接入 | `EditorApp` 挂 `__pascalSaveAssetHost`（core patch 的 `saveAsset` 优先走宿主资产目录，失败回退 IndexedDB）与 `__pascalImportAsset`（材质贴图导入）；新增「材质」侧栏 tab 渲染 `MaterialPaintPanel`；注册上传 `uploadHandler` 处理 GLB/GLTF 扫描模型（宿主内存 `coolma-asset://`，独立页 IndexedDB）；`localize-deps.mjs` 幂等 patch：core asset-storage/schema 白名单、viewer asset-url/materials 识别 `coolma-asset:`、action-menu 去掉 `/editor/<projectId>` 路由限制、icon-rail 给扩展面板加 `data-panel-id`。 |
+| 材质贴图 UI | `localize-deps.mjs` 给上游 `material-properties-editor.tsx` 增补 Textures 区：Base color / Normal map / Bump map 三个文件选择与预览、Clear、Repeat X/Y、Scale；带 `data-testid` 供 e2e；写回 `MaterialSchema.texture`（`preset: custom`）。 |
+| P4 校验 | `next build` + `check:dist` 通过（403 文件 / 17.1 MB）；独立页 e2e 5 条（新增材质贴图导入回退 data URL、预览可见、repeat 与场景保存）；Wujie harness 8 条（新增材质贴图经 mock 资产桥落 `coolma-asset://`、保存与重挂保留，参考图 + GLB 扫描上传走宿主资产目录并写入场景）；desktop-vue3 资产单测 6 条。 |
+
+P4 **未做**：真实 Electron 中 `coolma-asset://` 的文件流加载/CORS/Three TextureLoader 验收（留用户真机）；资产引用清理/孤儿文件回收 UI（已提供 remove IPC 与桥但未做场景引用扫描）；官方 34MB 素材包、官方账号/API、商业第三方扩展不接入。浏览器 harness 的 mock 资产桥只验证 URL/落盘调用与场景持久化，不能直接加载 `coolma-asset://`（仅 Electron 注册该协议）。
+
 ## 开发与验证
 
 ```bash
@@ -69,9 +83,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/pl
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/plugin-coolma-wujie-vue3-pascal test:host
 ```
 
-独立页用例（4 条）：加载编辑器/自制场景/最小 glTF、3D 画面有内容且零外链；选中墙体打开属性面板改墙长并在刷新后恢复；2D/3D 切换；中键拖拽旋转与滚轮缩放改变画面。
+独立页用例（5 条）：加载编辑器/自制场景/最小 glTF、3D 画面有内容且零外链；选中墙体打开属性面板改墙长并在刷新后恢复；2D/3D 切换；中键拖拽旋转与滚轮缩放改变画面；材质面板导入贴图回退 data URL 并随场景保存。
 
-宿主 harness（6 条）：真实 wujie（`alive:false`、`sync:false`）加载 `wujie.html` 后 iframe 内编辑器就绪、画布有尺寸；样式隔离在 shadow/iframe 内不污染宿主；宿主容器 resize 跟随；连续 5 次挂载/销毁无报错；宿主存储编辑保存→销毁重挂恢复；保存失败保留旧数据、进入 error 并点击重试成功。
+宿主 harness（8 条）：真实 wujie（`alive:false`、`sync:false`）加载 `wujie.html` 后 iframe 内编辑器就绪、画布有尺寸；样式隔离在 shadow/iframe 内不污染宿主；宿主容器 resize 跟随；连续 5 次挂载/销毁无报错；宿主存储编辑保存→销毁重挂恢复；保存失败保留旧数据、进入 error 并点击重试成功；材质贴图经宿主资产桥落 `coolma-asset://` 并重挂保留；参考图与 GLB 扫描上传走宿主资产目录。
 
 ## 构建与兼容注意
 
