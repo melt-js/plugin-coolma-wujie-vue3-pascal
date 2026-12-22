@@ -1,21 +1,93 @@
 1:"$Sreact.fragment"
-2:"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/40muhb896ju96.js"
-3:I[3079,["$2"],"default"]
-4:I[74582,["$2"],"default"]
-8:I[9291,["$2"],"OutletBoundary"]
-9:"$Sreact.suspense"
-b:"ViewportBoundary"
-c:I[9291,["$2"],"$b"]
-e:"MetadataBoundary"
-f:I[9291,["$2"],"$e"]
-11:I[99071,["$2"],"default",1]
+3:"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/40muhb896ju96.js"
+4:I[3079,["$3"],"default"]
+5:I[74582,["$3"],"default"]
+f:I[99071,["$3"],"default",1]
 :HL["/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/04thrdxibxtc-.css","style"]
-6:X
-7:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],null,["$","$L8",null,{"children":["$","$9",null,{"name":"Next.MetadataOutlet","children":"$@a"}]}]]}],"p":false,"v":null}}]]
-5:[["children",{"s":"/_not-found","h":512,"d":{"r":["$","$1","c",{"children":[null,["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}],"p":false,"v":"$6"},"c":"$Q7"}]]
-0:{"P":null,"c":["","_not-found"],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/04thrdxibxtc-.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/40muhb896ju96.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"zh-CN","className":"dark","children":["$","body",null,{"className":"dark m-0 bg-background text-foreground","children":["$","$L3",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L4",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]}]]}],"p":false,"v":null},"c":"$Q5"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$Lc",null,{"children":"$Ld"}],["$","$Lf",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$9",null,{"name":"Next.Metadata","children":"$L10"}]}],null]}],null]}],"p":false,"v":null}},"m":"$undefined","G":["$11",[["$","link","0",{"rel":"stylesheet","href":"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/04thrdxibxtc-.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"n7QZPCV9uCZ3Fx-CWB4KJ"}
-6:C
-d:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
-12:I[1618,["$2"],"IconMark"]
-a:null
-10:[["$","title","0",{"children":"Pascal 3D 编辑器 · Coolma"}],["$","meta","1",{"name":"description","content":"基于 @pascal-app/editor 的 3D 建筑编辑器微应用（本地存储，无官方登录与外部资产）。"}],["$","link","2",{"rel":"icon","href":"/plugin-coolma-wujie-vue3-pascal/icon.svg?icon.31_-2u_i3zyo_.svg","sizes":"any","type":"image/svg+xml"}],["$","$L12","3",{}]]
+2:T97b,(function () {
+  var BASE = '/plugin-coolma-wujie-vue3-pascal/';
+  var KEY = 'pascal:boot-retry';
+  var MAX_ATTEMPTS = 4;
+  var attempts = 0;
+  var reloading = false;
+  try { attempts = Number(sessionStorage.getItem(KEY) || '0') || 0; } catch (e) {}
+
+  function isReady() {
+    return Boolean(document.querySelector('[data-testid="pascal-editor-shell"][data-editor-ready="true"]'));
+  }
+  function setAttempts(value) {
+    try { sessionStorage.setItem(KEY, String(value)); } catch (e) {}
+  }
+  function clearAttempts() {
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+  }
+  function waitForReady() {
+    if (isReady()) { clearAttempts(); return; }
+    var interval = setInterval(function () {
+      if (!isReady()) return;
+      clearInterval(interval);
+      clearAttempts();
+    }, 1000);
+    setTimeout(function () { clearInterval(interval); }, 120000);
+  }
+  function showFailed() {
+    if (!document.body) return;
+    var loading = document.querySelector('[data-testid="pascal-editor-loading"] div');
+    if (loading) loading.textContent = '编辑器资源加载失败，请刷新页面重试。';
+  }
+  function retry() {
+    if (reloading || isReady()) return;
+    if (attempts >= MAX_ATTEMPTS) { showFailed(); return; }
+    reloading = true;
+    attempts += 1;
+    setAttempts(attempts);
+    var reloaded = false;
+    function reload() {
+      if (reloaded) return;
+      reloaded = true;
+      location.reload();
+    }
+    if (!('serviceWorker' in navigator)) { reload(); return; }
+    var ready = navigator.serviceWorker.ready.then(function () { reload(); }, reload);
+    setTimeout(reload, 2500);
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(BASE + 'pascal-sw.js', { scope: BASE }).catch(function () {});
+  }
+  window.addEventListener('error', function (event) {
+    var target = event.target;
+    if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) retry();
+  }, true);
+  window.addEventListener('unhandledrejection', function (event) {
+    var message = String((event.reason && event.reason.message) || event.reason || '');
+    if (/ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|503/i.test(message)) retry();
+  });
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (document.querySelector('[data-testid="pascal-editor-loading"]')) retry();
+    }, 12000);
+  });
+  waitForReady();
+})();b:X
+c:[["children",{"s":"__PAGE__","h":512,"d":{"r":"$Ld","p":false,"v":null}}]]
+9:[["children",{"s":"/_not-found","h":512,"d":{"r":"$La","p":false,"v":"$b"},"c":"$Qc"}]]
+0:{"P":null,"c":["","_not-found"],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/04thrdxibxtc-.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/40muhb896ju96.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"zh-CN","className":"dark","children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"$2"}}]}],["$","body",null,{"className":"dark m-0 bg-background text-foreground","children":["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":["$L6","$L7","$L8"]}]}]],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}]]}]]}],"p":false,"v":null},"c":"$Q9"},"h":{"r":"$Le","p":false,"v":null}},"m":"$undefined","G":["$f",["$L10"]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","l":"$undefined","p":"$undefined","d":"$undefined","b":"T-ronuILBoRu7kgW_UTFv"}
+11:I[9291,["$3"],"OutletBoundary"]
+12:"$Sreact.suspense"
+14:"ViewportBoundary"
+15:I[9291,["$3"],"$14"]
+17:"MetadataBoundary"
+18:I[9291,["$3"],"$17"]
+6:["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}]
+7:["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}]
+8:["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]
+a:["$","$1","c",{"children":[null,["$","$L4",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L5",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":"$undefined","forbidden":"$undefined","unauthorized":"$undefined"}]]}]
+d:["$","$1","c",{"children":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:1:props:children:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$7:props:style","children":404}],["$","div",null,{"style":"$8:props:style","children":["$","h2",null,{"style":"$8:props:children:props:style","children":"This page could not be found."}]}]]}]}]],null,["$","$L11",null,{"children":["$","$12",null,{"name":"Next.MetadataOutlet","children":"$@13"}]}]]}]
+e:["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L15",null,{"children":"$L16"}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$12",null,{"name":"Next.Metadata","children":"$L19"}]}],null]}],null]}]
+10:["$","link","0",{"rel":"stylesheet","href":"/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/04thrdxibxtc-.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]
+b:C
+16:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]
+1a:I[1618,["$3"],"IconMark"]
+13:null
+19:[["$","title","0",{"children":"Pascal 3D 编辑器 · Coolma"}],["$","meta","1",{"name":"description","content":"基于 @pascal-app/editor 的 3D 建筑编辑器微应用（本地存储，无官方登录与外部资产）。"}],["$","link","2",{"rel":"icon","href":"/plugin-coolma-wujie-vue3-pascal/icon.svg?icon.31_-2u_i3zyo_.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","3",{}]]
