@@ -1,4 +1,0 @@
-:HL["/plugin-coolma-wujie-vue3-pascal/_next/static/chunks/04thrdxibxtc-.css","style"]
-:HC["/",""]
-1:[["children",{"s":"__PAGE__","h":160}]]
-0:{"b":"0CA7EzLYO3sFwbkNuZv9Z","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
