@@ -1,6 +1,6 @@
 # plugin-coolma-wujie-vue3-pascal
 
-Coolma 的 3D 建筑编辑器微应用（P5.1），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
+Coolma 的 3D 建筑编辑器微应用（P5.1，含本地家具/材质目录工具与 3D ghost 候选预览），按 `_todo/2026-12-12-PascalEditor插件方案.md` 推进：
 `@pascal-app/editor` 完整编辑器（精简自托管形态）+ Next 16 App Router 静态导出 + wujie 入口壳。
 
 - 线上独立页：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html
@@ -67,14 +67,17 @@ P4 **未做**：真实 Electron 中 `coolma-asset://` 的文件流加载/CORS/Th
 |---|---|
 | 宿主 AI 桥 | `public/wujie.html` 增补第三块转发：`coolma:pascal:ai:request/response` ↔ wujie bus `microapp:ai:chat:request/response`（requestId 关联、65s 超时、`__WUJIE_UNMOUNT` 清理监听与 pending 定时器）；`lib/aiBridge.ts` 页面侧只与同源壳 postMessage，65s 超时，无宿主/独立页立即 `AI_NO_BRIDGE`，不保存模型 key/baseURL、不直连第三方模型接口。 |
 | AI 侧栏 | 新增「AI」tab（`id:'ai'`、`Sparkles` 图标、`EditorAiPanel.tsx`），`Editor` 传 `columnTabId="ai"`，桌面端复用 v2 `ChatColumn` 内嵌列 + 可拖分割条，不新增弹框/抽屉；状态 pill（Coolma 宿主 AI / 未连接 Coolma 宿主 / 宿主未配置 AI 模型）、示例 prompt、消息流、候选卡片「应用到场景 / 取消」。测试 id：`pascal-ai-panel/status/input/send/message/proposal/apply/cancel/clear`。 |
-| 协议与白名单 | `lib/aiAgent.ts`：本地场景摘要（活动楼层、计数、楼层/房间名、当前选中节点 id/type/name；不发完整场景 JSON/glTF/base64）；系统提示词；严格 JSON `{reply, calls}`（容忍整段代码围栏）；每轮最多 1 个顶层调用；最多 4 次宿主请求（初始 + 最多 3 轮只读回填，第 4 次必须回答或写候选）。P5.1 白名单 16 个：只读 `list_levels` / `get_level_summary` / `get_walls` / `get_zones`，写 `create_room` / `add_wall` / `add_door` / `add_window` / `move_node` / `delete_node` / `set_zone_intent` / `create_stair` / `add_column` / `add_level` / `paint` / `run_batch`；入参复用 `@pascal-app/core/agent-tools` 契约字段 Zod `safeParse` 并拒绝未知字段；`run_batch` 递归校验嵌套调用，仅允许 `move_node` / `delete_node` / `add_wall` / `create_stair` / `add_column` / `add_level` / `paint`（最多 16 步）；`delete_node` 保护 site/building/level，`add_column` 拒绝脚本/重建字段，`paint` 拒绝内联贴图材质。 |
+| 协议与白名单 | `lib/aiAgent.ts`：本地场景摘要（活动楼层、计数、楼层/房间名、当前选中节点 id/type/name；不发完整场景 JSON/glTF/base64）；系统提示词；严格 JSON `{reply, calls}`（容忍整段代码围栏）；每轮最多 1 个顶层调用；最多 4 次宿主请求（初始 + 最多 3 轮只读回填，第 4 次必须回答或写候选）。P5.1 白名单 20 个：只读 `list_levels` / `get_level_summary` / `get_walls` / `get_zones` / `search_materials` / `search_assets`，写 `create_room` / `add_wall` / `add_door` / `add_window` / `move_node` / `delete_node` / `set_zone_intent` / `create_stair` / `add_column` / `add_level` / `paint` / `place_items` / `furnish_room` / `run_batch`；入参复用 `@pascal-app/core/agent-tools` 契约字段 Zod `safeParse` 并拒绝未知字段（`search_assets` / `search_materials` 的 `queries` 按上游 schema 为对象数组）；`run_batch` 递归校验嵌套调用，仅允许 `move_node` / `delete_node` / `add_wall` / `create_stair` / `add_column` / `add_level` / `paint`（最多 16 步）；`delete_node` 保护 site/building/level，`add_column` 拒绝脚本/重建字段，`paint` 拒绝内联贴图材质。上游 `AGENT_OPERATIONS` 未挂的 `add_door` / `add_window` 由插件侧用同一 `addWallOpening` 核心操作补齐。 |
 | 预览 / 应用 / 撤销 | 写操作（含 `run_batch` 合并 changes）先在当前 nodes 纯函数执行生成候选摘要（批量步数/成功数、新建/修改/删除类型计数 + 派生楼板/天花板提示），不写 store；应用前复核 `sceneRevision` 指纹，场景变化返回 `AI_APPLY_STALE`；应用时重新执行同一 `AGENT_OPERATIONS`，并用 `runAsSettledSceneStep(useScene, () => applyAgentOutcome(outcome, createAgentHost(liveSceneRuntime)))` 把初始 changes 与 reconcile 派生写入合并为**单个撤销步**（一次 Ctrl+Z 回退房间/墙/门窗/楼板/天花板）。 |
+| 本地家具 catalog | `scripts/gen-local-catalog.mjs`（`npm run gen:catalog`）用单位立方体拼装生成 24 个自制低模 glTF（`public/pascal-assets/catalog/*.gltf`）+ 统一占位缩略图 `thumb.svg`，共 104K、零外链；`lib/localCatalog.ts` 维护中文名/中英文 tags/尺寸，覆盖 `furnish_room` 标准件（床、床头柜、斗柜、衣柜、厨房、卫浴、沙发、餐桌椅、洗衣等）并补充落地灯、绿植；Viewer 通过 `assetsBaseUrl` 解析到 `/plugin-coolma-wujie-vue3-pascal/pascal-assets/catalog/`。 |
+| 目录工具 | `search_assets` / `search_materials` 作为只读工具回填结果；`place_items` 按 assetId 放家具并写入本地 asset（含 src）；`furnish_room` 按房型自动布置房间（无墙时按轮廓，有墙时校验靠墙），缺件/放不下写入 `skipped` 说明；提示词约束模型只能从搜索结果取 id，不猜 assetId。 |
+| 3D ghost 预览 | `buildGhostPreview` 纯函数把候选 outcome 转成盒体 + 高亮（墙/房间/柱/楼梯/家具/门窗的新建/修改/删除；门窗按宿主墙世界坐标换算，楼层按同父建筑排序 + 高度累计 + `baseElevation` 近似）；`lib/aiGhostStore.ts` 同步 viewer `externalSelectedIds`；`EditorApp` 通过 `viewerSceneSlot` 挂 `ViewerGhostSlot`（`three/webgpu` 半透明盒体 + 描边，顶层显示；青=新建、琥珀=修改、红=删除，上限 120 盒）；候选卡片显示 `pascal-ai-ghost` 徽标，发送新消息/应用/取消/清空/卸载时清理 ghost 与高亮。 |
 | 错误与降级 | 统一错误码：`AI_NO_BRIDGE`、`AI_NOT_CONFIGURED`、`AI_TIMEOUT`、`AI_TRUNCATED`、`AI_BAD_RESPONSE`、`AI_TOOL_NOT_ALLOWED`、`AI_INVALID_INPUT`、`AI_APPLY_STALE`；refusal/截断/非法 JSON/未知工具/schema 失败均不执行；独立页禁用输入并显示「未连接 Coolma 宿主」，零外部请求。模型超时/截断/未配置只提示错误，不改场景。 |
 | 产物门禁 | `check:dist` 新增禁止第三方模型域名与密钥环境变量字面量（`api.openai.com`、`api.anthropic.com`、`generativelanguage.googleapis.com`、`OPENAI_API_KEY`、`ANTHROPIC_API_KEY`、`GEMINI_API_KEY`），并校验 `wujie.html` AI 转发桥存在；`check-online` 校验线上独立页 AI 降级态与 wujie 壳 AI 转发字面量（对 GitHub Pages 新产物偶发 503 增加页面加载最多 4 次重试、wujie.html 拉取最多 3 次重试）。 |
 | P5.0 校验（历史） | 纯函数单测 12 条（`tests/unit/ai-agent.spec.ts`）；独立页 e2e 6 条（新增 AI 侧栏降级 + 零外链）；真 wujie harness 11 条（新增 3 条：未配置/超时/截断/越权/非法参数不改场景；取消/应用 `create_room` 生成 zone+墙+门+窗+楼板/天花板并保存重挂恢复、陈旧预览拒绝；应用后 Ctrl+Z 单步撤销 + 只读两轮回填 `list_levels`→`add_wall`）；`check:dist` 403 文件 / 17.1 MB，`check:perf` 冷启动通过（首屏 JS 60 文件 / 9.69 MB decoded、请求 107、ready 1880ms、loaded 4749ms，预算内）；已发布 GitHub Pages（gh-pages `930b7ade`），线上验收通过（ready/loaded=true，画布 744×752，场景树含自制立方体，独立页 AI 降级正常、零外部请求）。线上地址：https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html 。 |
-| P5.1 校验 | 纯函数单测 16 条（16 工具契约对齐、`run_batch` 递归白名单、删层护栏、多轮回填、批量摘要）；独立页 e2e 6 条；真 wujie harness 12 条（新增 1 条：3 轮只读 → `run_batch` 5 步批量应用 → 保存落盘（3 墙/1 柱/2 层/方块 x=1/北墙已刷色）→ 一次 Ctrl+Z 全量回退 → `delete_node(level_p0)` 被护栏拦截且不改场景）；`check:dist` 403 文件 / 17.1 MB；`check:perf` 通过（首屏 JS 60 文件 / 9.70 MB decoded、请求 107、ready 2426ms、loaded 3930ms，预算内）。 |
+| P5.1 校验 | 纯函数单测 21 条（20 工具契约对齐、本地 catalog 覆盖 furnish 标准 id 且零外链、search_assets/search_materials/place_items 合法执行、furnish_room 自动布置 5 件、ghost 几何新建/移动/删除/加门与空 outcome、`run_batch` 递归白名单、删层护栏、多轮回填、批量摘要）；独立页 e2e 6 条；真 wujie harness 13 条（新增目录工具用例：`search_assets` 只读回填 → `place_items` 候选显示 ghost 徽标且不改场景 → 应用加载本地 `catalog/double-bed.gltf` 并保存 → Ctrl+Z 单步撤销；另含 3 轮只读 → `run_batch` 5 步批量应用与撤销、`delete_node(level_p0)` 护栏）；`check:dist` 428 文件 / 17.2 MB（含本地 catalog 与样本 glTF 门禁）；`check:perf` 通过（首屏 JS 60 文件 / 9.71 MB decoded、请求 107、ready 2291ms、loaded 3773ms，预算内）；已重新发布 GitHub Pages 并线上验收通过（独立页 AI 降级正常、本地 catalog 资产 HTTP 200、零外部请求）。 |
 
-P5.1 **未做**：家具/材质目录工具（`search_assets` / `place_items` / `furnish_room`）与 `create_room`/`add_door`/`add_window`/`set_zone_intent` 进入批量；3D ghost 高亮预览；`set_zone_intent` 复杂构造字段的完整引导；真实 Electron 宿主内真实模型端到端调用与超时实机验收（云主机 harness 用 mock AI 桥验证协议/UI/写入，不接真实模型）；streaming / 主动取消协议（宿主当前无取消能力，插件侧迟到响应丢弃）；AI 会话持久化（仅组件内存，刷新即清空）。
+P5.1 **未做**：`create_room`/`add_door`/`add_window`/`set_zone_intent` 进入批量（上游 `BATCHABLE_TOOLS` 不含）；`set_zone_intent` 复杂构造字段的完整引导；多层场景下 ghost 标高近似与真实 Viewer 堆叠偏移的视觉校验；真实 Electron 宿主内真实模型端到端调用与超时实机验收（云主机 harness 用 mock AI 桥验证协议/UI/写入，不接真实模型）；streaming / 主动取消协议（宿主当前无取消能力，插件侧迟到响应丢弃）；AI 会话持久化（仅组件内存，刷新即清空）；P5.2 公共 helper 抽离待后续随下一个活跃插件沉淀。
 
 ## 开发与验证
 
@@ -103,9 +106,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/local/bin/chromium pnpm --filter @melt-js/pl
 
 独立页用例（6 条）：加载编辑器/自制场景/最小 glTF、3D 画面有内容且零外链；选中墙体打开属性面板改墙长并在刷新后恢复；2D/3D 切换；中键拖拽旋转与滚轮缩放改变画面；材质面板导入贴图回退 data URL 并随场景保存；独立页 AI 侧栏显示未连接宿主且输入禁用、零外链。
 
-宿主 harness（11 条）：真实 wujie（`alive:false`、`sync:false`）加载 `wujie.html` 后 iframe 内编辑器就绪、画布有尺寸；样式隔离在 shadow/iframe 内不污染宿主；宿主容器 resize 跟随；连续 5 次挂载/销毁无报错；宿主存储编辑保存→销毁重挂恢复；保存失败保留旧数据、进入 error 并点击重试成功；材质贴图经宿主资产桥落 `coolma-asset://` 并重挂保留；参考图与 GLB 扫描上传走宿主资产目录；AI 错误态（未配置/超时/截断/越权/非法参数）不改场景；AI 候选取消/应用 `create_room` 保存重挂/陈旧预览拒绝；AI 应用后 Ctrl+Z 单步撤销与只读两轮回填。
+宿主 harness（13 条）：真实 wujie（`alive:false`、`sync:false`）加载 `wujie.html` 后 iframe 内编辑器就绪、画布有尺寸；样式隔离在 shadow/iframe 内不污染宿主；宿主容器 resize 跟随；连续 5 次挂载/销毁无报错；宿主存储编辑保存→销毁重挂恢复；保存失败保留旧数据、进入 error 并点击重试成功；材质贴图经宿主资产桥落 `coolma-asset://` 并重挂保留；参考图与 GLB 扫描上传走宿主资产目录；AI 错误态（未配置/超时/截断/越权/非法参数）不改场景；AI 候选取消/应用 `create_room` 保存重挂/陈旧预览拒绝；AI 应用后 Ctrl+Z 单步撤销与只读两轮回填；`search_assets` 回填 → `place_items` 候选 ghost 徽标 → 应用加载本地 catalog glTF 并单步撤销。
 
-AI 纯函数单测（12 条）：JSON 提取与严格解析、8 个白名单契约与参数校验、活动楼层选择、场景摘要与指纹、系统提示词与历史消息拼装、工具结果截断与候选摘要。
+AI 纯函数单测（21 条）：JSON 提取与严格解析、20 个白名单契约与参数校验、run_batch 递归白名单与删层护栏、活动楼层选择、场景摘要与指纹、系统提示词与历史消息拼装、工具结果截断与候选摘要、本地 catalog 资产与目录工具、ghost 几何与预览。
 
 ## 构建与兼容注意
 
