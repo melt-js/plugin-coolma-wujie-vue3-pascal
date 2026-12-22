@@ -40,6 +40,7 @@
         var BASE = '/plugin-coolma-wujie-vue3-pascal'
         var frame = document.getElementById('pascal-editor-frame')
         if (!frame) return
+        var MAX_RETRIES = 4
         var baseUrl
         try {
           baseUrl = new URL('.', location.href).href
@@ -49,12 +50,70 @@
         } catch (e) {
           baseUrl = new URL(BASE + '/', location.origin).href
         }
-        var fileUrl = new URL('index.html', baseUrl).href
-        frame.src = fileUrl
-        fetch(fileUrl, { method: 'HEAD' })
+        var entryUrl = new URL('index.html', baseUrl).href
+        var booted = false
+        var ready = false
+        var retries = 0
+        var timer = null
+        var hostWindow = window.parent && window.parent !== window ? window.parent : window
+
+        function clearTimer() {
+          if (!timer) return
+          clearTimeout(timer)
+          timer = null
+        }
+        function schedule(ms) {
+          clearTimer()
+          timer = setTimeout(function () {
+            timer = null
+            if (booted || ready || !frame.isConnected) return
+            retryFrame()
+          }, ms)
+        }
+        function retryFrame() {
+          if (ready || retries >= MAX_RETRIES) return
+          retries += 1
+          booted = false
+          entryUrl = new URL('index.html', baseUrl).href + '?r=' + retries
+          frame.src = entryUrl
+          schedule(6000)
+        }
+        function onEntryMessage(event) {
+          if (frame && !frame.isConnected) {
+            try { hostWindow.removeEventListener('message', onEntryMessage) } catch (e) {}
+            return
+          }
+          var data = event && event.data
+          if (!data || (data.type !== 'pascal:iframe-boot' && data.type !== 'pascal:iframe-ready')) return
+          try {
+            if (frame.contentWindow && event.source !== frame.contentWindow) return
+          } catch (e) {}
+          booted = true
+          clearTimer()
+          if (data.type === 'pascal:iframe-ready') ready = true
+        }
+        hostWindow.addEventListener('message', onEntryMessage)
+        try {
+          var previousUnmount = window.__WUJIE_UNMOUNT
+          window.__WUJIE_UNMOUNT = function () {
+            clearTimer()
+            try { hostWindow.removeEventListener('message', onEntryMessage) } catch (e) {}
+            if (typeof previousUnmount === 'function') previousUnmount()
+          }
+        } catch (e) {}
+
+        frame.addEventListener('load', function () {
+          if (!booted && !ready) schedule(4000)
+        })
+        frame.src = entryUrl
+        // 外层 HTML 也可能在 Pages 上拿到 503（此时子页脚本不会执行、不会发 boot 消息）
+        schedule(8000)
+        fetch(entryUrl, { method: 'HEAD' })
           .then(function (res) {
             if (res.status === 404 || res.status === 405) {
-              frame.src = baseUrl.replace(/\/$/, '')
+              entryUrl = baseUrl.replace(/\/$/, '')
+              frame.src = entryUrl
+              schedule(8000)
             }
           })
           .catch(function () {})
