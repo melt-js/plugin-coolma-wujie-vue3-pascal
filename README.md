@@ -81,7 +81,7 @@ P5.1 后续 **未做**：`create_room`/`add_door`/`add_window`/`set_zone_intent`
 
 P5.2 **已落地**：AI 桥与 JSON 提取迁移 `@melt-js/libs-ai`；多层 ghost 标高改用上游 `getLevelElevations`（含 slab 抬升与 `baseElevation` 累计，叠加建筑 y 偏移），与 Viewer 实际楼层平面一致；单测 22、harness 13、独立页 6 通过并重发 Pages。多层 ghost 真实场景视觉校验与真 Electron 宿主 + 真实模型端到端仍待用户真机验收。
 
-**入口加载容错**：GitHub Pages 偶发 502/503/504 时 Next 的 async chunk 不会自行重试，`index.html` 会停在「正在加载 Pascal 3D 编辑器…」。新增 `public/pascal-sw.js`（同源 GET 5 次短重试，仅本插件子路径）与 `app/layout.tsx` 内联启动守卫（脚本/样式失败、ChunkLoadError 或 12s 仍停在 loading 时，等 SW 接管后自动刷新，最多 4 次；就绪后清除重试计数）。`wujie.html` 的 iframe 同样受这层保护，`check:dist` 校验产物包含 SW 与启动守卫。
+**入口加载容错**：GitHub Pages 偶发 502/503/504 时 Next 的 async chunk 不会自行重试，`index.html` 会停在「正在加载 Pascal 3D 编辑器…」。新增 `public/pascal-sw.js`（同源 GET 最多 7 次重试、总退避约 9 秒，仅本插件子路径）与 `app/layout.tsx` 内联启动守卫（脚本/样式失败、ChunkLoadError 或 20s 仍停在 loading 时，等 SW 接管后自动刷新，最多 4 次；就绪后清除重试计数）。`wujie.html` 的 iframe 同样受这层保护，`check:dist` 校验产物包含 SW 与启动守卫。
 
 ## 开发与验证
 

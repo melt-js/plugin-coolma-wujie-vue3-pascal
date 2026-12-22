@@ -1,10 +1,12 @@
 /**
  * GitHub Pages / CDN 偶发 502/503/504 时给同源 GET 请求做短重试。
- * 只处理本插件子路径，不缓存、不改写响应；5 次仍失败则把最后一次响应交回页面。
+ * 只处理本插件子路径，不缓存、不改写响应；重试仍失败则把最后一次响应交回页面。
+ * Pages 的 503 常连续成簇（2–4 秒），所以退避总时长约 9 秒。
  */
 const BASE_PATH = '/plugin-coolma-wujie-vue3-pascal/'
 const RETRY_STATUSES = new Set([502, 503, 504])
-const MAX_ATTEMPTS = 5
+const RETRY_DELAYS = [150, 300, 600, 1200, 2400, 4000]
+const MAX_ATTEMPTS = RETRY_DELAYS.length + 1
 
 self.addEventListener('install', () => {
   self.skipWaiting()
@@ -31,7 +33,7 @@ async function fetchWithRetry(request) {
       lastError = error
       if (attempt === MAX_ATTEMPTS - 1) throw error
     }
-    await wait(120 * (attempt + 1))
+    await wait(RETRY_DELAYS[attempt] ?? 4000)
   }
   if (lastError instanceof Response) return lastError
   return Response.error()
