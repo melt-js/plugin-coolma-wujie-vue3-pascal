@@ -64,6 +64,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/home/user/.cache/ms-playwright/chromium-1255/chr
 - `check:perf` 通过：`resourceRequests`: 47；`readyMs`: 3528；`loadedMs`: 8011（预算 dist 18MB / JS 14MB / requests 150 / ready 4500 / loaded 10000）。
 - `test:unit`: 22 passed；`test:browser`: 7 passed（新增物品面板本地目录 + 选中沙发点击画布放置 + 零外链 + 无 404）；`test:host`: 13 passed。
 - Vite dev 修复：`@pascal-app/editor` 的 raw src 从 node_modules 直接加载会让内部相对导入带 `?v=<browserHash>` 而入口/动态导入不带，造成 `use-editor` 两份实例、侧栏点击不生效；改为 localize 复制到 `.pascal-editor/` 并 alias，同时 `optimizeDeps.exclude: ['@pascal-app/editor']`（`@pascal-app/nodes` 仍预构建，其工具 chunk 对 `@pascal-app/editor` 的 bare import 统一解析到 vendor 单实例）；dev 侧栏切换、物品目录与手动放置已验证。
+- 线上发布：gh-pages 提交 `4852933c744d7007898b70a1ca9a6d652031410d`，https://melt-js.github.io/plugin-coolma-wujie-vue3-pascal/index.html 线上验收通过（物品面板本地目录、沙发放置、零外链/无 404）。
 
 ## 构建与兼容注意
 
